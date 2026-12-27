@@ -13,10 +13,11 @@
           pname = "drummemory";
           version = "0.1.0";
           src = pkgs.lib.cleanSource ./.;
-          npmDepsHash = "sha256-/z0iF/cOVe9khskbcnNypMTOHt7NFF2azHFjOxtwIEE=";
+          npmDepsHash = "sha256-CAg2clo+JboeGgEwBHOBBEOQ+Pkdr0iJl2kYQWEh0NY=";
           nodejs = pkgs.nodejs_24;
           NEXT_TELEMETRY_DISABLED = "1";
           nativeBuildInputs = [ pkgs.makeWrapper ];
+          preBuild = "npm run typecheck";
           installPhase = ''
             runHook preInstall
             mkdir -p "$out/lib/site" "$out/bin"
