@@ -9,14 +9,37 @@
     flake-parts.lib.mkFlake { inherit inputs; } {
       systems = [ "aarch64-darwin" "x86_64-linux" ];
       perSystem = { pkgs, config, ... }: {
-        packages.default = pkgs.runCommand "drummemory-site" {} ''
-          install -d "$out"
-          cp -r ${./site}/. "$out/"
-        '';
-        checks.site = pkgs.runCommand "drummemory-site-check" {} ''
-          bash ${./tests/check-site.sh} ${config.packages.default}
+        packages.default = pkgs.buildNpmPackage {
+          pname = "drummemory";
+          version = "0.1.0";
+          src = pkgs.lib.cleanSource ./.;
+          npmDepsHash = "sha256-/z0iF/cOVe9khskbcnNypMTOHt7NFF2azHFjOxtwIEE=";
+          nodejs = pkgs.nodejs_24;
+          NEXT_TELEMETRY_DISABLED = "1";
+          nativeBuildInputs = [ pkgs.makeWrapper ];
+          installPhase = ''
+            runHook preInstall
+            mkdir -p "$out/lib/site" "$out/bin"
+            cp -r .next/standalone/. "$out/lib/site/"
+            mkdir -p "$out/lib/site/.next"
+            cp -r .next/static "$out/lib/site/.next/"
+            cp -r public "$out/lib/site/"
+            makeWrapper ${pkgs.nodejs_24}/bin/node "$out/bin/site" \
+              --run 'cd "''${SITE_RUNTIME_DIR:-'"$out"'/lib/site}"' \
+              --set NEXT_TELEMETRY_DISABLED 1 --add-flags server.js
+            runHook postInstall
+          '';
+        };
+        checks.runtime = pkgs.runCommand "drummemory-runtime-check" {
+          nativeBuildInputs = [ pkgs.curl pkgs.coreutils pkgs.gnugrep ];
+        } ''
+          bash ${./tests/check-runtime.sh} ${config.packages.default} drummemory.com 31991
           touch "$out"
         '';
+        devShells.default = pkgs.mkShell {
+          packages = [ pkgs.nodejs_24 ];
+          NEXT_TELEMETRY_DISABLED = "1";
+        };
         formatter = pkgs.nixfmt;
       };
     };
